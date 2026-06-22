@@ -9,6 +9,10 @@ CFLAGS  ?= -O2 -g0 -fomit-frame-pointer
 CFLAGS  += -Wall -Wextra
 LDFLAGS ?=
 
+# This (io_uring) build streams plaintext through an asynchronous reader based
+# on Linux io_uring, so it links liburing in addition to XKCP.
+LDLIBS  ?= -luring
+
 # XKCP source tree (override XKCP_DIR / XKCP_TARGET to use an existing build).
 XKCP_DIR    ?= third_party/xkcp
 XKCP_TARGET ?= x86-64
@@ -40,7 +44,7 @@ bin/%.o: src/%.c $(XKCP_LIB) | bin
 	$(CC) $(CFLAGS) -I src -I $(XKCP_HEADERS) -c $< -o $@
 
 $(BIN): $(OBJS) $(XKCP_LIB)
-	$(CC) $(CFLAGS) $(OBJS) $(XKCP_LIB) $(LDFLAGS) -o $@
+	$(CC) $(CFLAGS) $(OBJS) $(XKCP_LIB) $(LDFLAGS) $(LDLIBS) -o $@
 
 bin:
 	mkdir -p bin

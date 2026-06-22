@@ -13,7 +13,7 @@ jobs:
           submodules: recursive
 
       - name: Install build tooling
-        run: sudo apt-get update && sudo apt-get install -y xsltproc bats
+        run: sudo apt-get update && sudo apt-get install -y xsltproc bats liburing-dev
 
       - name: Build (also builds libXKCP from the submodule)
         run: make

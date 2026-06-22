@@ -1,4 +1,4 @@
-# ShakeUpWrap (standalone C)
+# ShakeUpWrap (standalone C, io_uring)
 
 A small command-line encryption/decryption tool built on
 [XKCP](https://github.com/XKCP/XKCP)'s ShakingUpAE (`SHAKE_Wrap`) primitive.
@@ -6,6 +6,12 @@ A small command-line encryption/decryption tool built on
 This is the standalone C version of XKCP's in-tree `util/ShakeUpWrap` utility:
 the same source, packaged as its own project that consumes XKCP as a pinned git
 submodule instead of living inside the XKCP tree.
+
+**This branch** streams plaintext through an asynchronous reader based on Linux
+[io_uring](https://en.wikipedia.org/wiki/Io_uring), overlapping disk reads with
+the encryption work. It therefore additionally requires `liburing` and a Linux
+kernel with io_uring support (5.1+). The on-disk format is unchanged, so its
+output is interoperable with the serial (`main`) build.
 
 It is a streaming filter:
 
@@ -22,7 +28,8 @@ detected.
 ## Build
 
 XKCP is vendored as a pinned git submodule and built automatically. Requires
-`make`, a C compiler and `xsltproc` (XKCP's build system).
+`make`, a C compiler, `xsltproc` (XKCP's build system) and `liburing`
+(install `liburing-dev` on Debian/Ubuntu).
 
 ```sh
 git clone <this repo>
@@ -32,12 +39,14 @@ make
 ```
 
 `make` builds `third_party/xkcp/bin/x86-64/libXKCP.a` from the submodule the
-first time, then compiles and links the tool. The binary is `bin/ShakeUpWrap`.
+first time, then compiles and links the tool (against `liburing`). The binary is
+`bin/ShakeUpWrap`.
 
 Overrides:
 
 * `XKCP_DIR` — use an existing XKCP checkout instead of the submodule.
 * `XKCP_TARGET` — XKCP build target (default `x86-64`).
+* `LDLIBS` — extra link libraries (defaults to `-luring`).
 * `CC`, `CFLAGS`, `LDFLAGS` — standard toolchain overrides.
 
 ## Usage
