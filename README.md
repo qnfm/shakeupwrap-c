@@ -15,9 +15,10 @@ It is a streaming filter:
 * a fresh 64-byte key is generated per encryption and stored in the file given
   by `-k` (it must not already exist); the same file is read back to decrypt.
 
-Plaintext is processed in 256 MiB chunks; each chunk is authenticated with its
+Plaintext is processed in 4 MiB chunks; each chunk is authenticated with its
 index and a final-chunk flag, so truncation, reordering and tampering are
-detected.
+detected. A fresh random salt is stored in a small per-file header and bound
+into every chunk, so chunks cannot be spliced between files.
 
 ## Build
 
