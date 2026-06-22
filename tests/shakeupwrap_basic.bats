@@ -5,6 +5,9 @@ setup() {
     TEST_TMPDIR="$(mktemp -d "${BATS_TMPDIR:-/tmp}/suw-basic.XXXXXX")"
 
     MB=$((1024 * 1024))
+    # Mirror the on-disk format constants in src/suw.h.
+    SALT_SIZE=32
+    TAGLEN=64
 
     if [[ ! -x "$SUW_BIN" ]]; then
         echo "ShakeUpWrap binary not found or not executable: $SUW_BIN" >&2
@@ -101,6 +104,26 @@ roundtrip_file() {
 
 @test "roundtrip one MiB" {
     roundtrip_file "one_mib" "$MB"
+}
+
+@test "ciphertext layout has salt header and per-chunk tag overhead" {
+    local key="$TEST_TMPDIR/key"
+    local empty_ct="$TEST_TMPDIR/empty.suw"
+    local small_pt="$TEST_TMPDIR/small.pt"
+    local small_ct="$TEST_TMPDIR/small.suw"
+
+    # Empty plaintext: one empty final chunk => salt header + tag only.
+    : > "$TEST_TMPDIR/empty.pt"
+    run "$SUW_BIN" -e -k "$key" -o "$empty_ct" < "$TEST_TMPDIR/empty.pt"
+    [ "$status" -eq 0 ]
+    [ "$(stat -c '%s' "$empty_ct")" -eq $((SALT_SIZE + TAGLEN)) ]
+
+    # Sub-chunk plaintext: salt header + plaintext + one tag.
+    local n=1000
+    head -c "$n" /dev/urandom > "$small_pt"
+    run "$SUW_BIN" -e -k "$TEST_TMPDIR/key2" -o "$small_ct" < "$small_pt"
+    [ "$status" -eq 0 ]
+    [ "$(stat -c '%s' "$small_ct")" -eq $((SALT_SIZE + n + TAGLEN)) ]
 }
 
 @test "stdout encryption and decryption roundtrip" {
